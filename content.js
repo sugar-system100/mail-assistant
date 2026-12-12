@@ -49,6 +49,10 @@
     return { subject: subject, messages: messages, url: location.href };
   }
 
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -125,7 +129,7 @@
   }
 
   function renderError(body, res) {
-    body.innerHTML = '';
+    clear(body);
     const box = el('div', 'mab-err', res.message || 'حصل خطأ.');
     body.appendChild(box);
     if (res.code === 'NO_KEY' || res.code === 'AUTH' || res.code === 'MODEL') {
@@ -143,7 +147,7 @@
   }
 
   function renderResult(body, res) {
-    body.innerHTML = '';
+    clear(body);
     const src = el('div', 'mab-src', 'الموديل: ' + (res.model || '') + (res.truncated ? ' · الرسالة كانت طويلة فاتقرأ جزء منها' : ''));
     body.appendChild(src);
     section(body, 'خلاصة قصيرة', res.summary);
@@ -164,7 +168,7 @@
       return;
     }
     current = thread;
-    ui.body.innerHTML = '';
+    ui.clear(body);
     const loading = el('div', 'mab-loading');
     loading.appendChild(el('div', 'mab-spin'));
     loading.appendChild(el('div', 'mab-loading-t', 'بقرا الرسالة...'));
