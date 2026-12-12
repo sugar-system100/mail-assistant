@@ -49,6 +49,20 @@
     return { subject: subject, messages: messages, url: location.href };
   }
 
+  // الأرقام العربية بتتعرض مقلوبة في سياق RTL، فنحوّلها لأرقام إنجليزية
+  const AR_D = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+  const FA_D = '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9';
+  function fixDigits(s) {
+    return String(s == null ? '' : s)
+      .replace(/\u066A/g, '%').replace(/\u066B/g, '.').replace(/\u066C/g, ',')
+      .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (ch) {
+      const i = AR_D.indexOf(ch);
+      if (i >= 0) return String(i);
+      const j = FA_D.indexOf(ch);
+      return j >= 0 ? String(j) : ch;
+    });
+  }
+
   function clear(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
   }
@@ -150,9 +164,9 @@
     clear(body);
     const src = el('div', 'mab-src', 'الموديل: ' + (res.model || '') + (res.truncated ? ' · الرسالة كانت طويلة فاتقرأ جزء منها' : ''));
     body.appendChild(src);
-    section(body, 'خلاصة قصيرة', res.summary);
-    section(body, 'المطلوب مني', res.actions);
-    section(body, 'رد مقترح', res.reply, { copy: true, mono: true });
+    section(body, 'خلاصة قصيرة', fixDigits(res.summary));
+    section(body, 'المطلوب مني', fixDigits(res.actions));
+    section(body, 'رد مقترح', fixDigits(res.reply), { copy: true, mono: true });
     const again = el('button', 'mab-ghost', 'جرب تاني');
     again.addEventListener('click', function () { runAnalysis(); });
     body.appendChild(again);
