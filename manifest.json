@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "مساعد البريد",
+  "version": "1.0.0",
+  "description": "يلخص الإيميل المفتوح في Gmail، يقولك المطلوب منك، ويكتبلك رد جاهز.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.groq.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "إعدادات مساعد البريد"
+  },
+  "options_page": "options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

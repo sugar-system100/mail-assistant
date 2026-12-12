@@ -1,0 +1,92 @@
+#mab-fab {
+  position: fixed !important;
+  right: 24px !important;
+  bottom: 92px !important;
+  z-index: 2147483645 !important;
+  background: #1a73e8 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 10px 18px !important;
+  font: 600 14px/1.2 "Segoe UI", Tahoma, Arial, sans-serif !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .28) !important;
+  direction: rtl !important;
+}
+#mab-fab:hover { background: #1765cc !important; }
+
+.mab-panel {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 20px !important;
+  width: 400px !important;
+  max-width: calc(100vw - 40px) !important;
+  max-height: calc(100vh - 120px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #fff !important;
+  color: #202124 !important;
+  border: 1px solid #dadce0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .28) !important;
+  z-index: 2147483646 !important;
+  font: 14px/1.7 "Segoe UI", Tahoma, Arial, sans-serif !important;
+  direction: rtl !important;
+  text-align: right !important;
+  overflow: hidden !important;
+}
+.mab-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid #eceff1 !important;
+  background: #f8f9fa !important;
+}
+.mab-title { font-weight: 700 !important; font-size: 15px !important; }
+.mab-close {
+  border: none !important; background: transparent !important; cursor: pointer !important;
+  font-size: 22px !important; line-height: 1 !important; color: #5f6368 !important; padding: 0 4px !important;
+}
+.mab-body { padding: 14px 16px 18px !important; overflow-y: auto !important; }
+.mab-src { font-size: 11px !important; color: #80868b !important; margin-bottom: 10px !important; }
+.mab-sec { margin-bottom: 16px !important; }
+.mab-label {
+  font-weight: 700 !important; font-size: 12px !important; color: #1a73e8 !important;
+  margin-bottom: 5px !important; letter-spacing: 0 !important;
+}
+.mab-text {
+  white-space: pre-wrap !important; word-break: break-word !important;
+  background: #f8f9fa !important; border: 1px solid #eceff1 !important;
+  border-radius: 10px !important; padding: 10px 12px !important;
+}
+.mab-reply { background: #f1f8ff !important; border-color: #d2e3fc !important; }
+.mab-copy {
+  margin-top: 8px !important; cursor: pointer !important; border: 1px solid #1a73e8 !important;
+  background: #fff !important; color: #1a73e8 !important; border-radius: 8px !important;
+  padding: 6px 14px !important; font: 600 13px/1.2 "Segoe UI", Tahoma, Arial, sans-serif !important;
+}
+.mab-copy:hover { background: #e8f0fe !important; }
+.mab-primary {
+  margin-top: 10px !important; cursor: pointer !important; border: none !important;
+  background: #1a73e8 !important; color: #fff !important; border-radius: 8px !important;
+  padding: 8px 16px !important; font: 600 13px/1.2 "Segoe UI", Tahoma, Arial, sans-serif !important;
+}
+.mab-ghost {
+  margin-top: 10px !important; margin-left: 8px !important; cursor: pointer !important;
+  border: 1px solid #dadce0 !important; background: #fff !important; color: #3c4043 !important;
+  border-radius: 8px !important; padding: 7px 14px !important;
+  font: 600 13px/1.2 "Segoe UI", Tahoma, Arial, sans-serif !important;
+}
+.mab-err {
+  background: #fce8e6 !important; border: 1px solid #f6aea9 !important; color: #a50e0e !important;
+  border-radius: 10px !important; padding: 10px 12px !important; margin-bottom: 4px !important;
+}
+.mab-detail { margin-top: 10px !important; font-size: 11px !important; color: #9aa0a6 !important; word-break: break-all !important; }
+.mab-loading { display: flex !important; align-items: center !important; gap: 10px !important; padding: 14px 4px !important; color: #5f6368 !important; }
+.mab-spin {
+  width: 16px !important; height: 16px !important; border-radius: 50% !important;
+  border: 2px solid #d2e3fc !important; border-top-color: #1a73e8 !important;
+  animation: mab-spin 0.8s linear infinite !important;
+}
+@keyframes mab-spin { to { transform: rotate(360deg); } }

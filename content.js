@@ -1,0 +1,199 @@
+// مساعد البريد — content script على Gmail
+(function () {
+  if (window.__mabLoaded) return;
+  window.__mabLoaded = true;
+
+  const BTN_ID = 'mab-fab';
+  const PANEL_ID = 'mab-panel';
+
+  function txt(el) {
+    if (!el) return '';
+    return String(el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+  }
+
+  // قراءة الرسالة/المحادثة المفتوحة من صفحة Gmail
+  function extractThread() {
+    const main = document.querySelector('div[role="main"]') || document.body;
+    const threadEl = main.querySelector('div.adn') || main;
+    const subject = txt(main.querySelector('h2.hP')) || txt(threadEl.querySelector('h2.hP'));
+
+    const messages = [];
+    const blocks = threadEl.querySelectorAll('div.gs');
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      const bodyEl = b.querySelector('div.a3s') || b.querySelector('.a3s');
+      if (!bodyEl) continue;
+      const body = txt(bodyEl);
+      if (!body) continue;
+      const fromEl = b.querySelector('span.gD[email]') || b.querySelector('[email]');
+      const name = fromEl ? (fromEl.getAttribute('name') || txt(fromEl)) : '';
+      const email = fromEl ? (fromEl.getAttribute('email') || '') : '';
+      const dateEl = b.querySelector('span.g3') || b.querySelector('[title][aria-label]');
+      const date = dateEl ? (dateEl.getAttribute('title') || txt(dateEl)) : '';
+      let from = '';
+      if (name && email) from = name + ' <' + email + '>';
+      else from = name || email;
+      messages.push({ from: from, date: date, body: body });
+    }
+
+    // لو الشكل اتغير، نجيب أي نص رسالة ظاهر
+    if (!messages.length) {
+      const bodies = document.querySelectorAll('div.a3s');
+      for (let i = 0; i < bodies.length; i++) {
+        const t = txt(bodies[i]);
+        if (t) messages.push({ from: '', date: '', body: t });
+      }
+    }
+
+    if (!subject && !messages.length) return null;
+    return { subject: subject, messages: messages, url: location.href };
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function closePanel() {
+    const p = document.getElementById(PANEL_ID);
+    if (p) p.remove();
+  }
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).catch(function () { return legacyCopy(t); });
+    }
+    return Promise.resolve(legacyCopy(t));
+  }
+
+  function legacyCopy(t) {
+    const ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
+  function openOptions() {
+    try { chrome.runtime.sendMessage({ type: 'MAB_OPEN_OPTIONS' }); } catch (e) {}
+  }
+
+  function showPanel() {
+    closePanel();
+    const panel = el('div', 'mab-panel');
+    panel.id = PANEL_ID;
+    panel.setAttribute('dir', 'rtl');
+
+    const head = el('div', 'mab-head');
+    const title = el('div', 'mab-title', 'مساعد البريد');
+    const close = el('button', 'mab-close', '×');
+    close.title = 'إغلاق';
+    close.addEventListener('click', closePanel);
+    head.appendChild(title);
+    head.appendChild(close);
+    panel.appendChild(head);
+
+    const body = el('div', 'mab-body');
+    panel.appendChild(body);
+    document.body.appendChild(panel);
+    return { panel: panel, body: body };
+  }
+
+  function section(parent, label, text, opts) {
+    opts = opts || {};
+    const wrap = el('div', 'mab-sec');
+    const h = el('div', 'mab-label', label);
+    wrap.appendChild(h);
+    const p = el('div', opts.mono ? 'mab-text mab-reply' : 'mab-text', text || '—');
+    wrap.appendChild(p);
+    if (opts.copy) {
+      const btn = el('button', 'mab-copy', 'انسخ الرد');
+      btn.addEventListener('click', function () {
+        copyText(text || '').then(function () {
+          btn.textContent = 'اتنسخ ✓';
+          setTimeout(function () { btn.textContent = 'انسخ الرد'; }, 2000);
+        });
+      });
+      wrap.appendChild(btn);
+    }
+    parent.appendChild(wrap);
+  }
+
+  function renderError(body, res) {
+    body.innerHTML = '';
+    const box = el('div', 'mab-err', res.message || 'حصل خطأ.');
+    body.appendChild(box);
+    if (res.code === 'NO_KEY' || res.code === 'AUTH' || res.code === 'MODEL') {
+      const btn = el('button', 'mab-primary', 'افتح الإعدادات');
+      btn.addEventListener('click', openOptions);
+      body.appendChild(btn);
+    }
+    const retry = el('button', 'mab-ghost', 'جرب تاني');
+    retry.addEventListener('click', function () { runAnalysis(); });
+    body.appendChild(retry);
+    if (res.detail) {
+      const d = el('div', 'mab-detail', String(res.detail).slice(0, 300));
+      body.appendChild(d);
+    }
+  }
+
+  function renderResult(body, res) {
+    body.innerHTML = '';
+    const src = el('div', 'mab-src', 'الموديل: ' + (res.model || '') + (res.truncated ? ' · الرسالة كانت طويلة فاتقرأ جزء منها' : ''));
+    body.appendChild(src);
+    section(body, 'خلاصة قصيرة', res.summary);
+    section(body, 'المطلوب مني', res.actions);
+    section(body, 'رد مقترح', res.reply, { copy: true, mono: true });
+    const again = el('button', 'mab-ghost', 'جرب تاني');
+    again.addEventListener('click', function () { runAnalysis(); });
+    body.appendChild(again);
+  }
+
+  let current = null;
+
+  function runAnalysis() {
+    const ui = showPanel();
+    const thread = extractThread();
+    if (!thread || !thread.messages.length) {
+      renderError(ui.body, { message: 'افتح رسالة الأول وبعدين اضغط مساعد.', code: 'EMPTY' });
+      return;
+    }
+    current = thread;
+    ui.body.innerHTML = '';
+    const loading = el('div', 'mab-loading');
+    loading.appendChild(el('div', 'mab-spin'));
+    loading.appendChild(el('div', 'mab-loading-t', 'بقرا الرسالة...'));
+    ui.body.appendChild(loading);
+
+    chrome.runtime.sendMessage({ type: 'MAB_ANALYZE', thread: thread }, function (res) {
+      if (chrome.runtime.lastError) {
+        renderError(ui.body, { message: 'الإضافة مش شغالة صح. جرب تقفل Gmail وتفتحه تاني.', detail: chrome.runtime.lastError.message });
+        return;
+      }
+      if (!res) {
+        renderError(ui.body, { message: 'مفيش رد من الإضافة. جرب تاني.' });
+        return;
+      }
+      if (res.ok) renderResult(ui.body, res);
+      else renderError(ui.body, res);
+    });
+  }
+
+  function ensureButton() {
+    if (document.getElementById(BTN_ID)) return;
+    const btn = el('button', 'mab-fab', 'مساعد');
+    btn.id = BTN_ID;
+    btn.title = 'لخص الرسالة المفتوحة واقترح رد';
+    btn.addEventListener('click', runAnalysis);
+    document.body.appendChild(btn);
+  }
+
+  ensureButton();
+  // Gmail صفحة واحدة بتتغير من غير reload — نتأكد إن الزرار موجود
+  setInterval(ensureButton, 2000);
+})();
