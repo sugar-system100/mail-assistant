@@ -11,16 +11,36 @@
     return String(el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
   }
 
+  function isVisible(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  // المحادثة المفتوحة: بناخد آخر div.adn ظاهر فعلاً في الصفحة
+  // (مش أي حاجة مخفية من محادثة قديمة، ومش نافذة الكتابة)
+  function pickThreadEl() {
+    const all = Array.prototype.slice.call(document.querySelectorAll('div.adn'));
+    const usable = all.filter(function (el) {
+      return isVisible(el) && el.querySelector('div.a3s');
+    });
+    if (!usable.length) return null;
+    return usable[usable.length - 1];
+  }
+
   // قراءة الرسالة/المحادثة المفتوحة من صفحة Gmail
   function extractThread() {
     const main = document.querySelector('div[role="main"]') || document.body;
-    const threadEl = main.querySelector('div.adn') || main;
-    const subject = txt(main.querySelector('h2.hP')) || txt(threadEl.querySelector('h2.hP'));
+    let threadEl = pickThreadEl();
+    if (!threadEl) threadEl = main.querySelector('div.a3s') ? main : null;
+    if (!threadEl) return null;
+    const subject = txt(threadEl.querySelector('h2.hP')) || txt(main.querySelector('h2.hP'));
 
     const messages = [];
     const blocks = threadEl.querySelectorAll('div.gs');
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
+      if (b.closest('[role="dialog"]')) continue;
       const bodyEl = b.querySelector('div.a3s') || b.querySelector('.a3s');
       if (!bodyEl) continue;
       const body = txt(bodyEl);
@@ -36,16 +56,16 @@
       messages.push({ from: from, date: date, body: body });
     }
 
-    // لو الشكل اتغير، نجيب أي نص رسالة ظاهر
+    // لو الشكل اتغير، نجيب نص الرسائل اللي جوه نفس المحادثة بس
     if (!messages.length) {
-      const bodies = document.querySelectorAll('div.a3s');
+      const bodies = threadEl.querySelectorAll('div.a3s');
       for (let i = 0; i < bodies.length; i++) {
         const t = txt(bodies[i]);
         if (t) messages.push({ from: '', date: '', body: t });
       }
     }
 
-    if (!subject && !messages.length) return null;
+    if (!messages.length) return null;
     return { subject: subject, messages: messages, url: location.href };
   }
 
@@ -162,7 +182,9 @@
 
   function renderResult(body, res) {
     clear(body);
-    const src = el('div', 'mab-src', 'الموديل: ' + (res.model || '') + (res.truncated ? ' · الرسالة كانت طويلة فاتقرأ جزء منها' : ''));
+    const th = el('div', 'mab-thread', res.subject ? 'الموضوع: ' + res.subject : 'بدون موضوع');
+    body.appendChild(th);
+    const src = el('div', 'mab-src', (res.count || 0) + ' رسالة · ' + (res.model || '') + (res.truncated ? ' · النص اتقص' : ''));
     body.appendChild(src);
     section(body, 'خلاصة قصيرة', fixDigits(res.summary));
     section(body, 'المطلوب مني', fixDigits(res.actions));
@@ -197,7 +219,11 @@
         renderError(ui.body, { message: 'مفيش رد من الإضافة. جرب تاني.' });
         return;
       }
-      if (res.ok) renderResult(ui.body, res);
+      if (res.ok) {
+        res.subject = thread.subject;
+        res.count = thread.messages.length;
+        renderResult(ui.body, res);
+      }
       else renderError(ui.body, res);
     });
   }

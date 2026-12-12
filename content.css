@@ -49,6 +49,11 @@
   font-size: 22px !important; line-height: 1 !important; color: #5f6368 !important; padding: 0 4px !important;
 }
 .mab-body { padding: 14px 16px 18px !important; overflow-y: auto !important; }
+.mab-thread {
+  font-weight: 600 !important; font-size: 13px !important; color: #202124 !important;
+  margin-bottom: 3px !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important; overflow: hidden !important;
+}
 .mab-src { font-size: 11px !important; color: #80868b !important; margin-bottom: 10px !important; }
 .mab-sec { margin-bottom: 16px !important; }
 .mab-label {
