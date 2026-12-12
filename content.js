@@ -11,6 +11,13 @@
     return String(el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
   }
 
+  // لو عنوان المحادثة لسه مرسومش، ناخده من عنوان التاب: "الموضوع - الإيميل - Gmail"
+  function subjectFromTitle() {
+    const t = String(document.title || '');
+    const m = t.match(/^(.*?)\s+-\s+[^\s@]+@[^\s@]+\s+-\s+Gmail\s*$/);
+    return m && m[1] ? m[1].trim() : '';
+  }
+
   function isVisible(el) {
     if (!el) return false;
     const r = el.getBoundingClientRect();
@@ -34,7 +41,7 @@
     let threadEl = pickThreadEl();
     if (!threadEl) threadEl = main.querySelector('div.a3s') ? main : null;
     if (!threadEl) return null;
-    const subject = txt(threadEl.querySelector('h2.hP')) || txt(main.querySelector('h2.hP'));
+    const subject = txt(threadEl.querySelector('h2.hP')) || txt(main.querySelector('h2.hP')) || subjectFromTitle();
 
     const messages = [];
     const blocks = threadEl.querySelectorAll('div.gs');
@@ -196,37 +203,56 @@
 
   let current = null;
 
-  function runAnalysis() {
-    const ui = showPanel();
-    const thread = extractThread();
-    if (!thread || !thread.messages.length) {
-      renderError(ui.body, { message: 'افتح رسالة الأول وبعدين اضغط مساعد.', code: 'EMPTY' });
-      return;
-    }
-    current = thread;
-    ui.clear(body);
+  function loadingBox() {
     const loading = el('div', 'mab-loading');
     loading.appendChild(el('div', 'mab-spin'));
     loading.appendChild(el('div', 'mab-loading-t', 'بقرا الرسالة...'));
-    ui.body.appendChild(loading);
-
-    chrome.runtime.sendMessage({ type: 'MAB_ANALYZE', thread: thread }, function (res) {
-      if (chrome.runtime.lastError) {
-        renderError(ui.body, { message: 'الإضافة مش شغالة صح. جرب تقفل Gmail وتفتحه تاني.', detail: chrome.runtime.lastError.message });
-        return;
-      }
-      if (!res) {
-        renderError(ui.body, { message: 'مفيش رد من الإضافة. جرب تاني.' });
-        return;
-      }
-      if (res.ok) {
-        res.subject = thread.subject;
-        res.count = thread.messages.length;
-        renderResult(ui.body, res);
-      }
-      else renderError(ui.body, res);
-    });
+    return loading;
   }
+
+  function runAnalysis() {
+    const ui = showPanel();
+    clear(ui.body);
+    ui.body.appendChild(loadingBox());
+
+    function send(thread) {
+      chrome.runtime.sendMessage({ type: 'MAB_ANALYZE', thread: thread }, function (res) {
+        if (chrome.runtime.lastError) {
+          renderError(ui.body, { message: 'الإضافة مش شغالة صح. اعمل refresh لصفحة Gmail وجرب تاني.', detail: chrome.runtime.lastError.message });
+          return;
+        }
+        if (!res) {
+          renderError(ui.body, { message: 'مفيش رد من الإضافة. جرب تاني.' });
+          return;
+        }
+        if (res.ok) {
+          res.subject = thread.subject;
+          res.count = thread.messages.length;
+          renderResult(ui.body, res);
+        } else {
+          renderError(ui.body, res);
+        }
+      });
+    }
+
+    // لو الصفحة لسه بترسم، بنستنى ونحاول تاني (مرتين كحد أقصى)
+    function attempt(tries) {
+      const thread = extractThread();
+      if (!thread || !thread.messages.length) {
+        if (tries > 0) {
+          setTimeout(function () { attempt(tries - 1); }, 800);
+          return;
+        }
+        renderError(ui.body, { message: 'مفيش رسالة مفتوحة. افتح رسالة الأول وجرب تاني.', code: 'EMPTY' });
+        return;
+      }
+      current = thread;
+      send(thread);
+    }
+
+    attempt(2);
+  }
+
 
   function ensureButton() {
     if (document.getElementById(BTN_ID)) return;
